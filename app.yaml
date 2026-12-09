@@ -1,0 +1,5 @@
+name: Hand Gesture Symbols
+description: "Numbers 0-9, ASL letters and hand gestures (thumbs up/down, OK, peace, rock, I love you...) with MediaPipe hand landmarks, from a USB camera or the laptop webcam. Web page with a gesture guide; the symbol is drawn on the LED matrix."
+bricks:
+- arduino:web_ui: {}
+icon: ✋

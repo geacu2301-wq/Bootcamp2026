@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand Gesture</title>
+<style>
+  :root{--bg:#0f1420;--card:#171e2e;--card2:#1e2740;--line:#2b3550;--txt:#e8ecf5;--mut:#9aa6c0;--acc:#00c2a8;--acc2:#5b8cff;--bad:#f87272}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+  header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header h1{font-size:20px;margin:0} header p{margin:0;color:var(--mut);font-size:13px}
+  .brand{display:flex;gap:10px;align-items:center;margin-right:auto}.logo{font-size:32px}
+  button{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer}
+  button.primary{background:var(--acc2);border-color:var(--acc2);color:#fff;font-weight:600}
+  button.active{background:var(--acc);border-color:var(--acc);color:#0f1420;font-weight:700}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:0;border-radius:0;background:transparent;font-size:13px;padding:7px 11px}
+  .seg button.active{background:var(--acc);color:#0f1420}
+  main{display:grid;grid-template-columns:minmax(360px,1.3fr) 1fr;gap:18px;padding:18px 20px 0;max-width:1440px;margin:auto}
+  @media(max-width:950px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .stage{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:4/3}
+  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  #local,#overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+  .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;color:var(--mut);background:#0b0f18}
+  .cover .big{font-size:52px}
+  .badge{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.62);padding:6px 14px;border-radius:10px;font-size:22px;font-weight:800;color:#fff}
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  .pill{padding:4px 10px;border-radius:99px;font-size:12px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+  .pill.on{background:#123b2c;border-color:#1f7a55;color:#36d399}
+  .pill.off{background:#3a1d24;border-color:#6b2c37;color:var(--bad)}
+  .cam{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  .cam input{flex:1;min-width:180px;background:#0f1626;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px}
+  .note{width:100%;font-size:13px;line-height:1.5;border-radius:10px;padding:10px}
+  .note.warn{background:#3a2f12;border:1px solid #7a5a12;color:#ffe7a8}
+  .note.err{background:#3a1d24;border:1px solid var(--bad);color:#ffd5d5}
+  code{background:#0f1626;padding:1px 5px;border-radius:5px}
+  .panel{display:flex;flex-direction:column;gap:14px}
+  .result{display:flex;align-items:center;justify-content:center;gap:18px;min-height:170px}
+  .emoji{font-size:110px;line-height:1}
+  .symbols{display:flex;flex-direction:column;gap:8px}
+  .sym{display:flex;align-items:baseline;gap:8px;background:var(--card2);border-radius:12px;padding:6px 14px;min-width:120px}
+  .sym small{color:var(--mut);font-size:12px;width:46px}
+  .sym b{font-size:44px;color:var(--acc);line-height:1}
+  .gname{font-size:28px;text-align:center;min-height:36px;font-weight:600}
+  .fingers{display:flex;gap:6px}
+  .fingers span{flex:1;text-align:center;padding:8px 2px;border-radius:10px;background:#252d44;color:#6f7a95;font-size:13px}
+  .fingers span.up{background:#0b3d34;color:#00e0c0;font-weight:700}
+  .label{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+  .matrix-wrap{background:#05070c;border-radius:12px;padding:12px;display:flex;justify-content:center}
+  .matrix{display:grid;grid-template-columns:repeat(13,1fr);gap:5px;width:min(100%,400px)}
+  .led{aspect-ratio:1;border-radius:50%;background:#1a1f2b}
+  .led.on{background:#ff3b30;box-shadow:0 0 10px 2px rgba(255,59,48,.7)}
+  .bottom{max-width:1440px;margin:18px auto 0;padding:0 20px}
+  .guide{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+  .g{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;transition:all .12s}
+  .g .e{font-size:30px} .g .n{font-size:12px;margin-top:2px} .g .t{font-size:11px;color:var(--mut)}
+  .g.cur{border-color:var(--acc);background:#0b3d34;transform:scale(1.05)}
+  .history{display:flex;gap:6px;flex-wrap:wrap;min-height:34px}
+  .history span{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:15px}
+  .hint{color:var(--mut);font-size:13px;line-height:1.5}
+  .hidden{display:none!important}
+  footer{text-align:center;color:var(--mut);font-size:12px;padding:14px 0 18px}
+  /* presentation mode: camera + result + guide only */
+  body.present header .ctrl, body.present .cam, body.present .hint, body.present .row, body.present footer{display:none}
+  body.present main, body.present .bottom{max-width:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">✋</span>
+    <div><h1>Hand Gesture</h1><p id="subtitle"></p></div></div>
+  <div class="seg ctrl"><button data-lang="vi">VI</button><button data-lang="en">EN</button></div>
+  <button id="present" class="ctrl"></button>
+</header>
+
+<main>
+  <section class="card">
+    <div class="stage">
+      <img id="video" alt="" class="hidden">
+      <video id="local" class="hidden" autoplay muted playsinline></video>
+      <canvas id="overlay" class="hidden"></canvas>
+      <div id="badge" class="badge hidden"></div>
+      <div id="cover" class="cover"><div class="big">📷</div><div id="cover-text"></div></div>
+    </div>
+    <div class="row">
+      <span id="st-cam" class="pill"></span>
+      <span id="st-model" class="pill"></span>
+      <span id="st-fps" class="pill">0 FPS</span>
+      <span id="st-conn" class="pill"></span>
+    </div>
+
+    <!-- PC: camera number or URL -->
+    <div id="cam-pc" class="cam hidden">
+      <span data-t="camera"></span>
+      <input id="cam-src" data-tp="cam_ph">
+      <button id="cam-apply" class="primary" data-t="switch"></button>
+    </div>
+    <!-- UNO Q: USB camera on the board, or the laptop camera processed in the browser -->
+    <div id="cam-q" class="cam hidden">
+      <button id="q-usb" data-t="q_usb"></button>
+      <button id="q-laptop" data-t="q_laptop"></button>
+      <span id="q-state" class="hint"></span>
+      <div id="q-note" class="note hidden"></div>
+    </div>
+    <p class="hint" data-t="hint"></p>
+  </section>
+
+  <section class="card panel">
+    <div class="result">
+      <div id="emoji" class="emoji">✋</div>
+      <div class="symbols">
+        <div class="sym"><small data-t="number"></small><b id="number">–</b></div>
+        <div class="sym"><small data-t="letter"></small><b id="letter">–</b></div>
+      </div>
+    </div>
+    <div id="gname" class="gname"></div>
+    <div class="fingers" id="fingers"></div>
+    <div>
+      <div class="label" id="matrix-label"></div>
+      <div class="matrix-wrap"><div id="matrix" class="matrix"></div></div>
+    </div>
+  </section>
+</main>
+
+<section class="bottom">
+  <div class="card">
+    <div class="label" data-t="guide"></div>
+    <div id="guide" class="guide"></div>
+    <div class="label" style="margin-top:14px" data-t="history"></div>
+    <div id="history" class="history"></div>
+  </div>
+</section>
+<footer data-t="footer"></footer>
+
+<script src="libs/socket.io.min.js"></script>
+<script>
+// ======================= texts =======================
+const T = {
+  vi: {
+    sub_pc: "Nhận diện cử chỉ tay, số và chữ cái bằng MediaPipe · chạy trên máy tính",
+    sub_q: "Nhận diện cử chỉ tay, số và chữ cái bằng MediaPipe · Arduino UNO Q + ma trận LED",
+    present: "🎬 Chế độ trình chiếu", present_off: "↩ Thoát trình chiếu",
+    camera: "Camera:", cam_ph: "0 = webcam laptop, 1 = webcam thứ hai, hoặc URL (ESP32-CAM, điện thoại)", switch: "Đổi camera",
+    q_usb: "🔌 Camera USB (bo xử lý)", q_laptop: "💻 Camera laptop (trình duyệt xử lý)",
+    hint: "Đưa bàn tay vào khung hình, lòng bàn tay hướng về camera. Đầu ngón xanh = đang giơ, đỏ = đang gập. Phím P: chế độ trình chiếu.",
+    number: "Số", letter: "Chữ", guide: "Các cử chỉ nhận diện được", history: "Vừa nhận diện",
+    matrix_pc: "Ma trận LED (mô phỏng ma trận 8×13 của Arduino UNO Q)", matrix_q: "Ma trận LED (đang hiện trên bo Arduino UNO Q)",
+    footer: "Hand Gesture · MediaPipe hand landmarks",
+    waiting: "Đang chờ hình từ camera…", connected: "Đã kết nối", disconnected: "Mất kết nối",
+    cam: "Camera: {s}", cst: { starting: "đang khởi động", opening: "đang mở", connected: "đã kết nối", streaming: "đang truyền",
+      disconnected: "mất kết nối", error: "lỗi", waiting: "đang chờ", browser: "trình duyệt" },
+    model_loading: "Mô hình: đang tải…", model_ready: "Mô hình: sẵn sàng", model_err: "Mô hình: lỗi",
+    engine_browser: "Xử lý: trình duyệt", engine_board: "Xử lý: trên bo",
+    no_hand: "Chưa thấy bàn tay", fingers: ["Cái", "Trỏ", "Giữa", "Áp út", "Út"],
+    starting_cam: "Đang mở webcam…", browser_ready: "Webcam laptop đang chạy, gửi điểm bàn tay tới bo",
+    loading_browser_model: "Đang tải MediaPipe trong trình duyệt…",
+    e_insecure: "<b>Cần chỉnh trình duyệt một lần</b> để dùng camera laptop: mở <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> (Edge: <code>edge://flags/…</code>), thêm <code>{origin}</code>, chọn <b>Enabled</b>, bấm <b>Relaunch</b>.",
+    e_NotAllowedError: "Camera bị chặn: bấm biểu tượng camera trên thanh địa chỉ (và Brave Shields) để cho phép.",
+    e_NotReadableError: "Webcam đang được ứng dụng/tab khác dùng. Đóng nó rồi thử lại.",
+    e_NotFoundError: "Không tìm thấy webcam trên máy này.",
+    e_board_model: "MediaPipe không chạy được trên bo ({e}). Hãy dùng 💻 Camera laptop: trình duyệt xử lý, bo vẫn hiện ma trận LED.",
+  },
+  en: {
+    sub_pc: "Hand gestures, numbers and letters with MediaPipe · runs on a computer",
+    sub_q: "Hand gestures, numbers and letters with MediaPipe · Arduino UNO Q + LED matrix",
+    present: "🎬 Presentation mode", present_off: "↩ Exit presentation",
+    camera: "Camera:", cam_ph: "0 = laptop webcam, 1 = second webcam, or a URL (ESP32-CAM, phone)", switch: "Switch camera",
+    q_usb: "🔌 USB camera (board processes)", q_laptop: "💻 Laptop camera (browser processes)",
+    hint: "Show your hand to the camera, palm facing it. Green fingertips = raised, red = folded. Key P: presentation mode.",
+    number: "Number", letter: "Letter", guide: "Gestures it recognizes", history: "Recently recognized",
+    matrix_pc: "LED matrix (simulates the 8×13 matrix of the Arduino UNO Q)", matrix_q: "LED matrix (shown on the Arduino UNO Q board)",
+    footer: "Hand Gesture · MediaPipe hand landmarks",
+    waiting: "Waiting for the camera…", connected: "Connected", disconnected: "Disconnected",
+    cam: "Camera: {s}", model_loading: "Model: loading…", model_ready: "Model: ready", model_err: "Model: error",
+    engine_browser: "Processing: browser", engine_board: "Processing: board",
+    no_hand: "No hand", fingers: ["Thumb", "Index", "Middle", "Ring", "Pinky"],
+    starting_cam: "Opening the webcam…", browser_ready: "Laptop webcam running, sending hand points to the board",
+    loading_browser_model: "Loading MediaPipe in the browser…",
+    e_insecure: "<b>One-time browser setting needed</b> for the laptop camera: open <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> (Edge: <code>edge://flags/…</code>), add <code>{origin}</code>, set <b>Enabled</b>, press <b>Relaunch</b>.",
+    e_NotAllowedError: "Camera blocked: click the camera icon in the address bar (and Brave Shields) to allow it.",
+    e_NotReadableError: "The webcam is used by another app or tab. Close it and try again.",
+    e_NotFoundError: "No webcam found on this computer.",
+    e_board_model: "MediaPipe can't run on the board ({e}). Use 💻 Laptop camera: the browser processes, the board still shows the LED matrix.",
+  },
+};
+const $ = (s) => document.querySelector(s);
+let LANG = (() => { try { return localStorage.getItem("hg_lang"); } catch { return null; } })()
+  || ((navigator.language || "vi").toLowerCase().startsWith("vi") ? "vi" : "en");
+const t = (k, p = {}) => { let s = T[LANG][k] ?? T.en[k] ?? k; for (const [a, b] of Object.entries(p)) s = s.replaceAll(`{${a}}`, b); return s; };
+let INFO = { platform: "pc", guide: [] }, S = null, connected = false;
+const gname = (g) => (g ? (LANG === "vi" ? g.name_vi : g.name_en) : t("no_hand"));
+
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
+  document.querySelectorAll("[data-tp]").forEach((el) => (el.placeholder = t(el.dataset.tp)));
+  document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("active", b.dataset.lang === LANG));
+  $("#present").textContent = t(document.body.classList.contains("present") ? "present_off" : "present");
+  $("#subtitle").textContent = t(INFO.platform === "unoq" ? "sub_q" : "sub_pc");
+  $("#matrix-label").textContent = t(INFO.platform === "unoq" ? "matrix_q" : "matrix_pc");
+  $("#cover-text").textContent = t("waiting");
+  pill($("#st-conn"), connected, t(connected ? "connected" : "disconnected"));
+  renderGuide(); renderHistory(); renderPlatform();
+  if (S) render(S);
+}
+document.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => {
+  LANG = b.dataset.lang; try { localStorage.setItem("hg_lang", LANG); } catch {} applyLang(); });
+function pill(el, on, text) { el.classList.toggle("on", on === true); el.classList.toggle("off", on === false); el.textContent = text; }
+
+// ======================= LED matrix (pattern computed by the Python side) =======================
+const leds = [];
+for (let i = 0; i < 104; i++) { const d = document.createElement("div"); d.className = "led"; $("#matrix").appendChild(d); leds.push(d); }
+function drawMatrix(m) { leds.forEach((l, i) => l.classList.toggle("on", !!(m && m[Math.floor(i / 13)][i % 13]))); }
+
+// ======================= guide + history =======================
+function renderGuide() {
+  const cur = S && S.gesture ? S.gesture.id : null;
+  $("#guide").innerHTML = (INFO.guide || []).map((g) => {
+    const tags = [g.number != null ? `${t("number")} ${g.number}` : "", g.letter ? `${t("letter")} ${g.letter}` : ""].filter(Boolean).join(" · ");
+    return `<div class="g ${g.id === cur ? "cur" : ""}"><div class="e">${g.emoji}</div><div class="n">${LANG === "vi" ? g.name_vi : g.name_en}</div><div class="t">${tags || "&nbsp;"}</div></div>`;
+  }).join("");
+}
+const history = [];
+function renderHistory() {
+  $("#history").innerHTML = history.map((g) => `<span>${g.emoji} ${g.number ?? ""}${g.letter ? " " + g.letter : ""}</span>`).join("");
+}
+
+// ======================= result =======================
+let lastId = "unset";
+function render(s) {
+  const g = s.gesture;
+  $("#emoji").textContent = g ? g.emoji : "✋";
+  $("#number").textContent = g && g.number != null ? g.number : "–";
+  $("#letter").textContent = g && g.letter ? g.letter : "–";
+  $("#gname").textContent = gname(g);
+  $("#fingers").innerHTML = t("fingers").map((n, i) => `<span class="${g && g.fingers[i] ? "up" : ""}">${n}</span>`).join("");
+  $("#badge").textContent = g ? `${g.emoji} ${gname(g)}` : "";
+  $("#badge").classList.toggle("hidden", !g);
+  drawMatrix(s.matrix);
+  const id = g ? g.id : null;
+  if (id !== lastId) {
+    lastId = id;
+    if (g) { history.unshift(g); history.splice(16); renderHistory(); }
+    renderGuide();
+  }
+  if (s.fps !== undefined) $("#st-fps").textContent = `${s.fps} FPS`;
+  const browserMode = INFO.platform === "unoq" && laptop.active;
+  if (browserMode) {
+    pill($("#st-cam"), true, t("cam", { s: "laptop" }));
+    pill($("#st-model"), laptop.ready ? true : undefined, t("engine_browser") + (laptop.ready ? "" : " · " + t("model_loading")));
+  } else {
+    const camOk = ["connected", "streaming", "browser"].includes(s.camera);
+    pill($("#st-cam"), camOk, s.error ? s.error : t("cam", { s: (T[LANG].cst || {})[s.camera] || s.camera || "–" }));
+    pill($("#st-model"), s.model === "ready" ? true : s.model === "error" ? false : undefined,
+      s.model === "ready" ? t("model_ready") : s.model === "error" ? t("model_err") : t("model_loading"));
+    if (!camOk && !browserMode) { $("#video").classList.add("hidden"); $("#cover").classList.remove("hidden");
+      $("#cover-text").textContent = s.error || t("waiting"); }
+  }
+  // UNO Q: board can't run MediaPipe -> suggest the laptop camera
+  if (INFO.platform === "unoq" && !laptop.active && s.model === "error") note(t("e_board_model", { e: s.model_error || "" }), "err");
+}
+
+// ======================= connection =======================
+const socket = io(`http://${window.location.host}`, { transports: ["websocket"] });
+socket.on("connect", () => { connected = true; socket.emit("hello", {}); applyLang(); });
+socket.on("disconnect", () => { connected = false; applyLang(); });
+socket.on("info", (m) => { INFO = m; if (document.activeElement !== $("#cam-src") && m.source != null) $("#cam-src").value = m.source; applyLang(); });
+socket.on("frame", (m) => {
+  if (laptop.active) return;
+  $("#video").src = "data:image/jpeg;base64," + m.img;
+  $("#video").classList.remove("hidden"); $("#cover").classList.add("hidden");
+});
+socket.on("state", (s) => { S = s; render(s); });
+
+// ======================= camera controls =======================
+function renderPlatform() {
+  $("#cam-pc").classList.toggle("hidden", INFO.platform !== "pc");
+  $("#cam-q").classList.toggle("hidden", INFO.platform !== "unoq");
+  $("#q-usb").classList.toggle("active", INFO.platform === "unoq" && !laptop.active);
+  $("#q-laptop").classList.toggle("active", laptop.active);
+}
+$("#cam-apply").onclick = () => socket.emit("set_camera", { source: $("#cam-src").value });
+$("#cam-src").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cam-apply").click(); });
+function note(html, kind) { const n = $("#q-note"); n.innerHTML = html; n.className = "note " + kind; }
+function clearNote() { $("#q-note").className = "note hidden"; }
+
+// ---- UNO Q "laptop camera": MediaPipe runs here, only the 21 hand points go to the board ----
+const laptop = { active: false, ready: false, stream: null, lm: null, raf: 0, lastSent: 0, lastVT: -1, frames: 0, t0: 0 };
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+async function startLaptop() {
+  clearNote();
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { note(t("e_insecure", { origin: location.origin }), "warn"); return; }
+  $("#q-state").textContent = t("starting_cam");
+  try {
+    laptop.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
+  } catch (e) { note((T[LANG]["e_" + e.name] || e.message) + ` (${e.name})`, "err"); $("#q-state").textContent = ""; return; }
+  laptop.active = true;
+  socket.emit("set_camera", { mode: "browser" });          // board: stop its own camera, wait for hand points
+  const v = $("#local"); v.srcObject = laptop.stream; v.classList.remove("hidden"); $("#overlay").classList.remove("hidden");
+  $("#video").classList.add("hidden"); $("#cover").classList.add("hidden");
+  try { await v.play(); } catch {}
+  renderPlatform();
+  if (!laptop.lm) {
+    $("#q-state").textContent = t("loading_browser_model");
+    try {
+      // Files are bundled in assets/libs/mediapipe (works offline); the CDN is only a fallback
+      const local = new URL("libs/mediapipe/", location.href).href;
+      const CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/";
+      let mod, base;
+      try { mod = await import(local + "vision_bundle.js"); base = local; }
+      catch { mod = await import(CDN + "vision_bundle.mjs"); base = CDN; }
+      const { FilesetResolver, HandLandmarker } = mod;
+      const files = await FilesetResolver.forVisionTasks(base + "wasm");
+      const model = base === local ? local + "hand_landmarker.task"
+        : "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+      const opts = (delegate) => ({ baseOptions: { modelAssetPath: model, delegate },
+        runningMode: "VIDEO", numHands: 1, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      try { laptop.lm = await HandLandmarker.createFromOptions(files, opts("GPU")); }
+      catch { laptop.lm = await HandLandmarker.createFromOptions(files, opts("CPU")); }
+    } catch (e) { note("MediaPipe: " + (e.message || e), "err"); stopLaptop(); return; }
+  }
+  laptop.ready = true;
+  $("#q-state").textContent = t("browser_ready");
+  laptop.t0 = performance.now(); laptop.frames = 0;
+  laptop.raf = requestAnimationFrame(browserLoop);
+}
+
+function browserLoop() {
+  if (!laptop.active) return;
+  const v = $("#local");
+  if (v.readyState >= 2 && v.currentTime !== laptop.lastVT) {
+    laptop.lastVT = v.currentTime;
+    const res = laptop.lm.detectForVideo(v, performance.now());
+    const p = res.landmarks && res.landmarks[0];
+    drawOverlay(p);
+    const now = performance.now();
+    if (now - laptop.lastSent > 66) {                          // ~15 times per second to the board
+      laptop.lastSent = now;
+      socket.emit("landmarks", { points: p ? p.map((q) => [1 - q.x, q.y, q.z]) : null,   // mirrored, like the board's camera
+        aspect: v.videoWidth / Math.max(1, v.videoHeight) });
+      laptop.frames++;
+      const dt = (now - laptop.t0) / 1000;
+      if (dt > 1) { $("#st-fps").textContent = `${Math.round(laptop.frames / dt)} FPS`; laptop.t0 = now; laptop.frames = 0; }
+    }
+  }
+  laptop.raf = requestAnimationFrame(browserLoop);
+}
+
+function drawOverlay(p) {
+  const c = $("#overlay"), v = $("#local");
+  if (!v.videoWidth) return;
+  if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+  const ctx = c.getContext("2d"); ctx.clearRect(0, 0, c.width, c.height);
+  if (!p) return;
+  const fingers = S && S.gesture ? S.gesture.fingers : [false, false, false, false, false];
+  const P = (q) => [q.x * c.width, q.y * c.height];
+  ctx.lineWidth = Math.max(3, c.width / 220); ctx.strokeStyle = "#ffb400";
+  BONES.forEach(([a, b]) => { const [x1, y1] = P(p[a]), [x2, y2] = P(p[b]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); });
+  p.forEach((q) => { const [x, y] = P(q); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, c.width / 170, 0, 7); ctx.fill(); });
+  [4, 8, 12, 16, 20].forEach((tip, i) => { const [x, y] = P(p[tip]); ctx.fillStyle = fingers[i] ? "#00dc00" : "#e60000";
+    ctx.beginPath(); ctx.arc(x, y, c.width / 75, 0, 7); ctx.fill(); });
+}
+
+function stopLaptop() {
+  laptop.active = false; laptop.ready = false; cancelAnimationFrame(laptop.raf);
+  if (laptop.stream) laptop.stream.getTracks().forEach((tr) => tr.stop());
+  laptop.stream = null;
+  $("#local").classList.add("hidden"); $("#overlay").classList.add("hidden");
+  $("#q-state").textContent = ""; renderPlatform();
+}
+$("#q-laptop").onclick = startLaptop;
+$("#q-usb").onclick = () => { stopLaptop(); clearNote(); socket.emit("set_camera", { mode: "usb" }); };
+
+// ======================= presentation mode =======================
+function togglePresent() { document.body.classList.toggle("present"); applyLang(); }
+$("#present").onclick = togglePresent;
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "p" || e.key === "P") && document.activeElement.tagName !== "INPUT") togglePresent(); });
+
+drawMatrix(null);
+applyLang();
+</script>
+</body>
+</html>
